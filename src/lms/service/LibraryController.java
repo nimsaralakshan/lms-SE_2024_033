@@ -1,5 +1,7 @@
 package lms.service;
 
+import java.util.List;
+import lms.model.LibraryItem;
 import lms.exception.ItemNotAvailableException;
 import lms.model.*;
 
@@ -23,6 +25,8 @@ public class LibraryController {
     public LibraryController(Library library) {
         this.library = library;
     }
+
+    /** Builds the right kind of item from raw text. Throws IllegalArgumentException on bad input. */
     public void addItem(String type, String id, String title, String detail) {
         if (library.hasItem(id)) {
             throw new IllegalArgumentException("An item with id '" + id + "' already exists");
@@ -44,6 +48,8 @@ public class LibraryController {
     }
 
     public List<LibraryItem> getItems() { return library.getItems(); }
+
+    /** An empty search box means "show everything". */
     public List<Member> getMembers() { return library.getMembers(); }
 
     private int parseWholeNumber(String text, String label) {
@@ -52,5 +58,19 @@ public class LibraryController {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException(label + " must be a whole number");
         }
+    }
+    public List<LibraryItem> search(String text) {
+        if (text == null || text.isBlank()) return library.getItems();
+        return library.search(text);
+    }
+
+    public String loanReport() {
+        StringBuilder report = new StringBuilder("Items currently on loan:\n");
+        library.loansPerMember().forEach((name, count) ->
+                report.append(name).append(": ").append(count).append("\n"));
+        report.append("\nAvailable: ").append(library.availableItems().size());
+        report.append("\n\nBorrowed books (A-Z):\n");
+        library.borrowedBookTitles().forEach(t -> report.append(t).append("\n"));
+        return report.toString();
     }
 }
